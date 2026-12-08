@@ -1,0 +1,10 @@
+{
+  "platform": "macOS-26.5.1-arm64-arm-64bit",
+  "python": "3.12.13",
+  "hardware": "Apple M2",
+  "reference_commit": "fc1bc799643390d9365f721bdd38220d85c01f21",
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "model_cache_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "data_source": "Recommenders/MIND on Hugging Face",
+  "split": "MIND Large Train and Dev"
+}

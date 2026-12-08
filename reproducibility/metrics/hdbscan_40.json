@@ -1,0 +1,36 @@
+{
+  "coverage": {
+    "total": 376471,
+    "missing_history": 11270,
+    "missing_candidates_field": 0,
+    "evaluated": 365201
+  },
+  "method_means": {
+    "semantic": {
+      "AUC": 0.6340375820260726,
+      "MRR": 0.30327331257809914,
+      "nDCG@5": 0.32818256205099366,
+      "nDCG@10": 0.3890172616885911
+    },
+    "hdbscan_40": {
+      "AUC": 0.6357896504883888,
+      "MRR": 0.307490971895689,
+      "nDCG@5": 0.3333274534980387,
+      "nDCG@10": 0.393135236537542
+    }
+  },
+  "feature_generation": {
+    "clusters": 376,
+    "train_outlier_fraction": 0.43740088843361863,
+    "fit_seconds": 9.742074833018705,
+    "remaining_transform_seconds": 176.027452291979,
+    "min_cluster_size": 40,
+    "min_samples": 20
+  },
+  "original_hdbscan": {
+    "clusters": 690,
+    "train_outlier_fraction": 0.4408580968609335,
+    "min_cluster_size": 20,
+    "effective_min_samples": 20
+  }
+}

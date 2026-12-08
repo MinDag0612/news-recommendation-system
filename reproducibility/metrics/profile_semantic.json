@@ -1,0 +1,14 @@
+{
+  "method": "semantic",
+  "impressions": 5000,
+  "cold": 137,
+  "load_and_normalize_seconds": 0.1544385000015609,
+  "ranking_seconds": [
+    0.3341098749660887,
+    0.35175800003344193,
+    0.36287812498630956
+  ],
+  "median_ranking_seconds": 0.35175800003344193,
+  "peak_process_rss_bytes": 362561536,
+  "cached_vector_bytes": 110627328
+}

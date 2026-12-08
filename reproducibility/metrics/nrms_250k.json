@@ -1,0 +1,48 @@
+{
+  "method": "NRMS-style title and user self-attention",
+  "training_impressions": 250000,
+  "eligible_training_impressions": 2186683,
+  "epochs": 3,
+  "seed": 42,
+  "batch_size": 128,
+  "device": "mps",
+  "max_title_tokens": 24,
+  "max_history_items": 30,
+  "sampled_negatives": 4,
+  "training_loss": [
+    1.4519257359161377,
+    1.3814041308288574,
+    1.3519166482696534
+  ],
+  "training_seconds": 561.9831117910217,
+  "dev": {
+    "full": {
+      "impressions": 376471,
+      "AUC": 0.6299282205401685,
+      "MRR": 0.2889836703489433,
+      "nDCG@5": 0.3187501275776343,
+      "nDCG@10": 0.38018825355065333
+    },
+    "warm": {
+      "impressions": 365201,
+      "AUC": 0.6339377688313498,
+      "MRR": 0.2910375452739032,
+      "nDCG@5": 0.32152039111326364,
+      "nDCG@10": 0.3829549355367333
+    },
+    "cold": {
+      "impressions": 11270,
+      "AUC": 0.5,
+      "MRR": 0.22242846391861612,
+      "nDCG@5": 0.2289805611643472,
+      "nDCG@10": 0.2905347461854885
+    },
+    "holdout": {
+      "impressions": 75107,
+      "AUC": 0.6303966762199182,
+      "MRR": 0.2906362439437725,
+      "nDCG@5": 0.32032718455980763,
+      "nDCG@10": 0.3810998525620861
+    }
+  }
+}

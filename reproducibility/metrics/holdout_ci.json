@@ -1,0 +1,33 @@
+{
+  "selected_alpha": 0.75,
+  "holdout_impressions": 75107,
+  "bootstrap": {
+    "user_clusters": 50976,
+    "replicates": 2000,
+    "seed": 42,
+    "unit": "user",
+    "interval": "pointwise percentile 95%",
+    "fusion_minus_semantic": {
+      "AUC": {
+        "mean": 0.004519742268129769,
+        "lower": 0.003806143739802777,
+        "upper": 0.005232400732377616
+      },
+      "MRR": {
+        "mean": 0.00523652254477983,
+        "lower": 0.004227230367224148,
+        "upper": 0.006273377325471138
+      },
+      "nDCG@5": {
+        "mean": 0.006791237638607939,
+        "lower": 0.0057289233333617205,
+        "upper": 0.007986914960715455
+      },
+      "nDCG@10": {
+        "mean": 0.0064492696645271725,
+        "lower": 0.0055150940973824015,
+        "upper": 0.007416803565947317
+      }
+    }
+  }
+}

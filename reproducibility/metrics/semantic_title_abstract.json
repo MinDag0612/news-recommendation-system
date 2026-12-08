@@ -1,0 +1,31 @@
+{
+  "coverage": {
+    "total": 376471,
+    "missing_history": 11270,
+    "missing_candidates_field": 0,
+    "evaluated": 365201
+  },
+  "method_means": {
+    "semantic": {
+      "AUC": 0.6340288195376018,
+      "MRR": 0.3032739056045484,
+      "nDCG@5": 0.3281750050748136,
+      "nDCG@10": 0.38901122617086215
+    },
+    "title_abstract": {
+      "AUC": 0.6391964243934869,
+      "MRR": 0.3076230435545823,
+      "nDCG@5": 0.33579468580881644,
+      "nDCG@10": 0.3956951051640989
+    }
+  },
+  "feature_generation": {
+    "encoding_seconds": {
+      "title_only": 38.314950125000905,
+      "title_abstract": 84.79859995900188
+    },
+    "device": "mps",
+    "abstracts_present": 68400,
+    "titles": 72023
+  }
+}

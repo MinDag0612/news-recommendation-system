@@ -1,0 +1,14 @@
+{
+  "method": "fusion",
+  "impressions": 5000,
+  "cold": 137,
+  "load_and_normalize_seconds": 1.782363583042752,
+  "ranking_seconds": [
+    3.4631950829643756,
+    1.3282905839732848,
+    1.4039164999849163
+  ],
+  "median_ranking_seconds": 1.4039164999849163,
+  "peak_process_rss_bytes": 744374272,
+  "cached_vector_bytes": 508194288
+}

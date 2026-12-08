@@ -140,3 +140,128 @@ docker compose -f demo/docker-compose.yml down
 - Dữ liệu MIND và các file model/vector có thể lớn nên được loại khỏi Git theo `.gitignore`.
 - Lần chạy đầu tiên có thể mất thời gian để tải model Sentence-BERT và build dependency `hdbscan`.
 - Demo sử dụng vector đã lưu để xếp hạng dữ liệu MIND; đây là demo nghiên cứu, không phải hệ thống tin tức thời gian thực.
+
+## Revision experiments and reproducibility
+
+The revision evaluates all **376,471 MIND Large Dev impressions**, including
+11,270 with empty histories. A shared fallback assigns equal scores and
+preserves the input candidate order when the history is empty. AUC gives
+half credit to tied positive–negative pairs, and a cosine comparison with
+a zero-norm vector yields zero. Benchmark MRR averages reciprocal ranks
+across all clicks in an impression and then averages across impressions.
+
+### Environment and inputs
+
+Use Python 3.12. The [environment lock](reproducibility/environment.lock.txt)
+and [environment metadata](reproducibility/environment.json) record the
+Apple M2 run, including the cached Sentence Transformer revision. Install
+the locked packages with `python -m pip install -r reproducibility/environment.lock.txt`
+on a compatible platform.
+
+Place MIND Large Train and Dev `news.tsv` and `behaviors.tsv` under
+`data/primary/train_set/` and `data/primary/dev_set/`, respectively.
+Use the [input checksum manifest](reproducibility/input-sha256.txt) to
+verify the required local files. The dataset, checkpoints and feature
+arrays require separate access. Replaying the
+retained 690-topic run requires the corresponding local feature artifact.
+A seeded refit produces a separate experimental run.
+
+### Replay the full Dev comparison
+
+Place the retained Dev feature pickle under
+`vectors/primary/represent_vectors_original_config.pkl`. Each entry maps
+a news ID to its semantic and topic vectors. Load this pickle only from
+a trusted source.
+
+```bash
+python -m src.evaluater.reviewer_protocol \
+  --train-news data/primary/train_set/news.tsv \
+  --dev-news data/primary/dev_set/news.tsv \
+  --behaviors data/primary/dev_set/behaviors.tsv \
+  --vectors vectors/primary/represent_vectors_original_config.pkl \
+  --output results/reviewer_protocol
+```
+
+This produces metrics for all impressions and the nonempty-history and
+empty-history cohorts. It also fits the TF-IDF vocabulary and inverse
+document frequencies on Train titles, evaluates 21 fusion weights and
+runs the internal Dev holdout. BLAKE2b assigns each user to one of five
+buckets. Four buckets select the weight and the fifth estimates performance
+on held-out users. The adaptive variant selects one weight per history-length
+bin (at most 10 items or more than 10) using the tuning users.
+The holdout bootstrap uses 2,000 user-cluster resamples and seed 42.
+
+Regenerate the tuning table and figures from the published aggregate:
+
+```bash
+python -m src.evaluater.reviewer_figures \
+  reproducibility/metrics/summary.json results/reviewer_protocol/figures
+```
+
+Use `--reuse-metrics` with the replay command's output directory to
+recompute the holdout report from the locally saved per-impression metrics.
+
+### Train the NRMS-style reference
+
+```bash
+python -m src.evaluater.nrms_baseline \
+  --train-news data/primary/train_set/news.tsv \
+  --train-behaviors data/primary/train_set/behaviors.tsv \
+  --dev-news data/primary/dev_set/news.tsv \
+  --dev-behaviors data/primary/dev_set/behaviors.tsv \
+  --train-cap 250000 --epochs 3 --seed 42 --device mps \
+  --output results/reviewer_protocol/nrms_250k
+```
+
+The reference uses title- and history-level self-attention with additive
+pooling, Train-fitted vocabulary and learned word embeddings. It uses the
+same Dev scorer and empty-history fallback. The reported configuration is
+specific to its 250,000-impression training budget. Use `--device cpu`
+when Apple MPS is unavailable.
+
+### Run sensitivity and cost experiments
+
+```bash
+python -m src.evaluater.topic_sensitivity --seed 42 --neighbors 15 --workers 4 \
+  --train-news data/primary/train_set/news.tsv \
+  --dev-news data/primary/dev_set/news.tsv \
+  --behaviors data/primary/dev_set/behaviors.tsv \
+  --train-semantic vectors/primary/semantic_vectors_retune.npy \
+  --dev-semantic vectors/primary/dev_semantic_retune.npy \
+  --output results/reviewer_protocol/sensitivity/seed_42
+```
+
+Repeat with seeds 123 and 2024, and use `--neighbors 30` at seed 42 for
+the UMAP sensitivity comparison. Use a separate output directory for each
+configuration. For the paired input experiment, use `--device mps` for
+both runs and add `--abstracts` to the title-plus-abstract run. Supply a
+different embedding cache for each input and device. The script creates
+missing caches in `news.tsv` row order, times a fresh end-to-end run, and
+can export replayable vectors with `--export-vectors`.
+
+- `python -m src.evaluater.reviewer2_experiments --help` describes the
+  nonempty-history pooling, reciprocal-rank fusion and paired bootstrap.
+- `python -m src.evaluater.reviewer2_features --help` describes the
+  semantic input comparison and the 376-cluster HDBSCAN alternative.
+- `python -m src.evaluater.topic_quality --help` describes title-level
+  NPMI and top-word diversity on Train.
+- `python -m src.evaluater.ranking_profile --help` describes exporting
+  the stored channels and measuring each method's ranking time and peak
+  process RSS in a separate process.
+
+### Published aggregate results
+
+| Result | Files |
+| --- | --- |
+| Full Dev, cold-start coverage, adaptive fusion and 21-weight tuning grid | [Summary](reproducibility/metrics/summary.json), [tuning CSV](reproducibility/metrics/tuning_table.csv) |
+| User-disjoint internal Dev holdout | [Paired intervals](reproducibility/metrics/holdout_ci.json) |
+| Benchmark and legacy MRR conventions | [Matched rankings scored both ways](reproducibility/metrics/mrr_convention_comparison.json) |
+| NRMS-style baseline | [250,000-impression training run](reproducibility/metrics/nrms_250k.json) |
+| Pooling, rank fusion, title inputs and HDBSCAN | [Warm Dev ablation](reproducibility/metrics/warm_dev_ablation.json), [semantic text inputs](reproducibility/metrics/semantic_title_abstract.json), [HDBSCAN 376 topics](reproducibility/metrics/hdbscan_40.json), [topic quality](reproducibility/metrics/topic_quality.json) |
+| Seeds, UMAP, two-channel abstract fusion and pipeline timing | [Seed summary](reproducibility/metrics/seed_summary.json), [configuration results](reproducibility/metrics/comparison.json) |
+| Ranking time and peak RSS | [Semantic](reproducibility/metrics/profile_semantic.json), [fusion](reproducibility/metrics/profile_fusion.json) |
+
+The aggregate files describe MIND Large Dev experiments. Historical Test
+submission 897329 is documented separately in
+[`evidence_leaderboard.png`](evidence_leaderboard.png) and
+[`scores.json`](scores.json).

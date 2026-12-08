@@ -1,0 +1,21 @@
+{
+  "top_words": 10,
+  "cooccurrence": "whole Train title",
+  "train_documents": 101527,
+  "original": {
+    "topics": 690,
+    "outlier_fraction": 0.4408580968609335,
+    "npmi_macro": -0.12368328445662627,
+    "topics_with_two_or_more_words": 690,
+    "diversity": 0.7272727272727273,
+    "ranked_words": 6897
+  },
+  "alternative": {
+    "topics": 376,
+    "outlier_fraction": 0.43740088843361863,
+    "npmi_macro": -0.07184916353544005,
+    "topics_with_two_or_more_words": 376,
+    "diversity": 0.7625,
+    "ranked_words": 3760
+  }
+}
