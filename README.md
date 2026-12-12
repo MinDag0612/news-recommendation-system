@@ -1,267 +1,176 @@
-# MIND Research
+# MIND News Recommendation
 
-Project nghiên cứu hệ thống gợi ý tin tức dựa trên bộ dữ liệu [Microsoft News Dataset (MIND)](https://msnews.github.io/). Project kết hợp:
+This research project ranks candidate news articles from the [Microsoft News Dataset (MIND)](https://msnews.github.io/). It combines Sentence-BERT semantic embeddings with BERTopic topic representations. The recommender pools each user's reading history into a user representation vector (URV) and ranks candidates by weighted semantic and topic similarity.
 
-- **Semantic representation** bằng Sentence-BERT để biểu diễn ngữ nghĩa của bài viết.
-- **Topic representation** bằng BERTopic để biểu diễn chủ đề.
-- **User Representation Vector (URV)** để tổng hợp lịch sử đọc của người dùng.
-- **Recommendation engine** để xếp hạng các bài viết ứng viên theo độ phù hợp.
-- **Demo web/API** được đóng gói thành các Docker service.
-
-## Cấu trúc project
+## Repository layout
 
 ```text
-data/          Script tải dữ liệu và các tập MIND đã tải về.
-demo/          Demo chạy bằng FastAPI và Docker Compose.
-models/        Model BERTopic đã train/lưu trữ.
-notebooks/     Notebook dùng cho phân tích dữ liệu, train và đánh giá model.
-results/       Kết quả dự đoán và đánh giá.
-src/           Code chính của pipeline biểu diễn và gợi ý.
-vectors/       Vector biểu diễn được sinh từ dữ liệu.
+.
+├── data/
+│   ├── download.py      MIND archive downloader and extractor
+│   └── primary/        Local Train, Dev and Test splits
+├── demo/
+│   ├── semantic/       Sentence-BERT encoding service
+│   ├── topic/          BERTopic encoding service
+│   ├── recommend/      Recommendation API
+│   └── docker-compose.yml
+├── models/             Saved models, including BERTopic checkpoints
+├── notebooks/          Analysis, training, tuning, evaluation and prediction
+├── reproducibility/    Published results and environment metadata
+├── results/            Local predictions and evaluation outputs
+├── src/
+│   ├── core/           Shared data and vector structures
+│   ├── semantic/       Semantic representation
+│   ├── topic/          Topic representation
+│   ├── represent/      Article vector construction
+│   ├── urv/            User vectors from reading histories
+│   ├── recommendation/ Candidate generation and ranking
+│   ├── matrix/         Evaluation matrix utilities
+│   └── evaluater/      Experiment and evaluation code
+└── vectors/            Locally generated feature vectors
 ```
 
-### Các thư mục chính
+MIND data and large model and vector files are stored locally and excluded from Git. The first run may need to download the Sentence-BERT model and build HDBSCAN.
 
-- `data/download.py`: tải và giải nén các file `behaviors.tsv` và `news.tsv` của MIND-large.
-- `data/primary/`: dữ liệu MIND theo các split `train_set`, `dev_set`, `test_set`.
-- `src/core/`: model dữ liệu và các cấu trúc vector dùng chung.
-- `src/semantic/`: tạo và huấn luyện biểu diễn semantic.
-- `src/topic/`: tạo và huấn luyện biểu diễn topic bằng BERTopic.
-- `src/represent/`: kết hợp các biểu diễn thành vector bài viết.
-- `src/urv/`: tạo vector đại diện cho sở thích người dùng từ lịch sử đọc.
-- `src/recommendation/`: sinh ứng viên và xếp hạng tin tức.
-- `src/matrix/`: tạo ma trận dữ liệu phục vụ phân tích/đánh giá.
-- `src/evaluater/`: đánh giá kết quả recommendation.
-- `demo/semantic/`: service mã hóa semantic, mặc định cổng `8001`.
-- `demo/topic/`: service mã hóa topic, mặc định cổng `8002`.
-- `demo/recommend/`: service recommendation và API phục vụ demo web, mặc định cổng `8003`.
-- `demo/web/`: giao diện web của demo.
-- `notebooks/`: các bước thực nghiệm từ phân tích dữ liệu đến tạo prediction.
+## Set up a local notebook environment
 
-## Cài đặt môi trường
-
-Yêu cầu Python 3.11 trở lên. Tạo virtual environment và cài dependencies:
+Use Python 3.12 for the revision experiments. From the repository root, create and activate a virtual environment:
 
 ```bash
 python -m venv .venv
-```
-
-Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-Linux/macOS:
-
-```bash
 source .venv/bin/activate
-pip install -r requirements.txt
 ```
 
-## Tải dữ liệu MIND
-
-Script tải dữ liệu từ Hugging Face repository `yjw1029/MIND`, sau đó chỉ giữ lại hai file cần thiết là `behaviors.tsv` và `news.tsv`.
-
-Chạy từ thư mục gốc project:
+On Windows PowerShell, activate it with `.venv\Scripts\Activate.ps1`.
 
 ```bash
-python data/download.py
+python -m pip install -r requirements.txt matplotlib jupyterlab
+python -m jupyter lab
 ```
 
-Sau khi chạy xong, dữ liệu nằm tại:
+The [environment lock](reproducibility/environment.lock.txt) and [environment metadata](reproducibility/environment.json) record the Apple M2 reference environment. Use the lock on a compatible platform when matching those package versions matters. In Jupyter or VS Code, select the kernel from `.venv` and open notebooks from the repository root or its `notebooks/` directory.
+
+## 1. Reproduce Table 12 and Figures 7–8
+
+To view the published tuning results without downloading data, open [04_matrix.ipynb](notebooks/04_matrix.ipynb), set `replay = False` and run all cells. The notebook reads the published aggregate and writes the figures to `results/notebooks/full_dev/published_figures/`.
+
+To recompute the scores:
+
+1. Obtain MIND Large Train and Dev from the [MIND download page](https://msnews.github.io/#download). Extract the files to the paths below. The Test split is used for the historical submission workflow.
+2. Download the [retained 690-topic feature file](https://github.com/MinDag0612/news-recommendation-system/releases/tag/ieee-access-dev-replay) and save it as `vectors/primary/represent_vectors_original_config.pkl`. The file maps news IDs to semantic and topic vectors.
+3. Open [04_matrix.ipynb](notebooks/04_matrix.ipynb), keep `replay = True`, and run all cells.
 
 ```text
 data/primary/
-├── train_set/behaviors.tsv
-├── train_set/news.tsv
-├── dev_set/behaviors.tsv
-├── dev_set/news.tsv
-├── test_set/behaviors.tsv
-└── test_set/news.tsv
+├── train_set/
+│   ├── news.tsv
+│   └── behaviors.tsv
+└── dev_set/
+    ├── news.tsv
+    └── behaviors.tsv
+vectors/primary/represent_vectors_original_config.pkl
 ```
 
-## Chạy demo bằng Docker
+The [SHA-256 manifest](reproducibility/input-sha256.txt) is available for optional troubleshooting. For the report notebook, run the **Revised manuscript tuning results** section in [for_report.ipynb](notebooks/for_report.ipynb) to display the published table and figures.
 
-Yêu cầu Docker và Docker Compose. Demo gồm ba service:
+Alternatively, `python data/download.py` downloads the Train, Dev and Test archives from `yjw1029/MIND` when access is available. It extracts only `news.tsv` and `behaviors.tsv` into `data/primary/train_set/`, `data/primary/dev_set/` and `data/primary/test_set/`.
 
-| Service | Cổng | Chức năng |
-| --- | ---: | --- |
-| `semantic` | `8001` | Mã hóa semantic bằng Sentence-BERT |
-| `topic` | `8002` | Mã hóa topic bằng BERTopic |
-| `recommend` | `8003` | API recommendation và giao diện web |
+### Expected replay results
 
-Trước khi chạy service `recommend`, cần chuẩn bị các artifact mà `demo/docker-compose.yml` mount vào container:
+The notebook evaluates 21 fusion weights from 0 to 1 in steps of 0.05 on **376,471 MIND Large Dev impressions**. It selects the weight with the highest arithmetic mean of AUC, benchmark MRR, nDCG@5 and nDCG@10.
 
-```text
-data/raw/
-vectors/mind_small/
-models/mind_small/bertopic.pkl
-demo/mind_verification.json
-```
+**Best weight (α = 0.75)**
 
-Các artifact này là dữ liệu/vector/model đã được tạo từ pipeline trong `src/` và các notebook. Nếu artifact được lưu ở vị trí khác, cập nhật volume và biến môi trường tương ứng trong `demo/docker-compose.yml`.
+- AUC **0.634816** and MRR **0.306770**
+- nDCG@5 **0.332706** and nDCG@10 **0.392736**
+- Mean of the four metrics **0.416757**
 
-Build và khởi động toàn bộ demo:
+Outputs are written under `results/notebooks/full_dev/`. This includes `summary.json`, `holdout_ci.json` and the following files:
+
+- `figures/tuning_table.csv` for Table 12
+- `figures/dev_metrics_by_alpha.png` for Figure 7
+- `figures/dev_average_by_alpha.png` for Figure 8
+
+The scoring protocol includes 11,270 empty-history impressions. The shared fallback assigns equal scores and preserves input candidate order for these impressions. AUC gives half credit to tied positive–negative pairs. Benchmark MRR averages the reciprocal ranks of all clicks within each impression, then averages across impressions. The internal Dev holdout selects the weight on separate tuning users and reports paired intervals using 2,000 user-cluster bootstrap resamples with seed 42.
+
+## 2. Refit vectors or run sensitivity experiments
+
+Open [10_fit_topic_vectors.ipynb](notebooks/10_fit_topic_vectors.ipynb) and run its setup and configuration cells before the fit. The notebook creates or reuses S-BERT embeddings, fits UMAP and HDBSCAN on Train, and exports Dev vectors and evaluation metrics to `results/notebooks/topic_refits/`.
+
+- For seed sensitivity, run seeds 42, 123 and 2024.
+- For the UMAP comparison, use seed 42 with 15 and 30 neighbors.
+- For the two-channel text-input comparison, set `abstracts` to `False` and `True` in separate runs on the same device. The reference paired run used Apple MPS.
+
+Each configuration writes its own `represent_vectors.pkl`. To tune a new fit, set `retained_vectors` in `04_matrix.ipynb` to that file and choose a separate `output` directory. A refit can change the number of topics and the resulting Dev scores.
+
+## 3. Run ablations and measure ranking cost
+
+Open [11_dev_ablation_and_profiling.ipynb](notebooks/11_dev_ablation_and_profiling.ipynb), run setup, and then run the experiment sections you need. Outputs go to `results/notebooks/dev_experiments/`.
+
+- **Pooling and reciprocal-rank fusion** report Warm Dev metrics and paired bootstrap intervals.
+- **Title and abstract inputs** compare semantic-only scores with and without abstracts.
+- **HDBSCAN cluster size and topic quality** report the alternate clustering run, title-level NPMI and top-word diversity. Set the retained BERTopic checkpoint and Dev UMAP projection paths in the configuration cell.
+- **Ranking cost** measures semantic-only and fusion ranking time and peak process memory in separate processes on the same 5,000 impressions.
+- **Historical NRMS-style reference** replays the three-epoch run on 250,000 Train impressions. The notebook defaults to MPS and supports CPU.
+
+## 4. Train NRMS and TANR on full Train in Colab
+
+Open [NRMS](notebooks/08_nrms_full_train_colab.ipynb) or [TANR](notebooks/09_tanr_full_train_colab.ipynb) in Colab, select a GPU runtime, and place `MINDlarge_train.zip` and `MINDlarge_dev.zip` in `MyDrive/MIND`. Run the cells in order and grant access when the Drive mount prompts you.
+
+Each notebook uses a user-disjoint split within Train to select the epoch with the highest validation MRR, with a cap of 10 epochs and early-stopping patience of two. It then refits on all eligible Train impressions for the selected number of epochs and evaluates on full Dev.
+
+The result directories under `MyDrive/MIND/results/` contain `epoch_selection.json`, `nrms.json` or `tanr.json` after full Dev evaluation, checkpoints, logs, and GPU measurements. Keep the dataset and output paths consistent when resuming an interrupted run.
+
+## Published aggregate results
+
+### Main MIND Large Dev results
+
+- **Full Dev comparison, empty-history coverage and adaptive fusion.** [Summary](reproducibility/metrics/summary.json)
+
+- **The 21-weight tuning grid used for Table 12 and Figures 7–8.** [Tuning CSV](reproducibility/metrics/tuning_table.csv)
+
+- **Paired confidence intervals on the user-disjoint Dev holdout.** [Holdout results](reproducibility/metrics/holdout_ci.json)
+
+- **Benchmark and legacy MRR calculated on the same rankings.** [MRR comparison](reproducibility/metrics/mrr_convention_comparison.json)
+
+### Baselines and ablations
+
+- **Published NRMS-style reference trained on 250,000 impressions.** [Baseline results](reproducibility/metrics/nrms_250k.json)
+
+- **Position-weighted pooling and reciprocal-rank fusion.** [Warm Dev ablation](reproducibility/metrics/warm_dev_ablation.json)
+
+- **Title versus title-plus-abstract inputs.** [Semantic-only comparison](reproducibility/metrics/semantic_title_abstract.json) · [Two-channel comparison](reproducibility/metrics/comparison.json)
+
+- **HDBSCAN cluster size and topic quality.** [376-topic experiment](reproducibility/metrics/hdbscan_40.json) · [Coherence and diversity](reproducibility/metrics/topic_quality.json)
+
+### Sensitivity and runtime
+
+- **UMAP seeds and neighborhood size.** [Seed summary](reproducibility/metrics/seed_summary.json) · [Configuration results and pipeline timings](reproducibility/metrics/comparison.json)
+
+- **Ranking time and peak process memory on 5,000 Dev impressions.** [Semantic-only profile](reproducibility/metrics/profile_semantic.json) · [Fusion profile](reproducibility/metrics/profile_fusion.json)
+
+### Historical MIND Test result
+
+- **Official leaderboard submission 897329.** [Leaderboard evidence](evidence_leaderboard.png) · [Score export](scores.json)
+
+## Research demo
+
+With Docker and Docker Compose installed, place the BERTopic model at
+`demo/model/bertopic` and start the services from the repository root:
 
 ```bash
 docker compose -f demo/docker-compose.yml up --build
 ```
 
-Mở giao diện tại [http://localhost:8003](http://localhost:8003). API documentation của service recommendation có tại [http://localhost:8003/docs](http://localhost:8003/docs).
+- **Semantic encoding** runs on port `8001` with health endpoint `/semantic-health`.
+- **Topic encoding** runs on port `8002` with health endpoint `/health`.
+- **Recommendation** runs on port `8003` with health endpoint `/recommender-health`.
 
-Kiểm tra health của từng service:
+Open the [recommendation API documentation](http://localhost:8003/docs).
+Stop the demo with `docker compose -f demo/docker-compose.yml down`.
 
-```text
-http://localhost:8001/semantic-health
-http://localhost:8002/topic-health
-http://localhost:8003/recommender-health
-```
+### Main API endpoints
 
-Dừng demo:
-
-```bash
-docker compose -f demo/docker-compose.yml down
-```
-
-## API chính
-
-- `POST /semantic-encode`: tạo semantic vector cho danh sách text.
-- `POST /topic-encode`: tạo topic vector từ text và semantic vector.
-- `POST /recommender-recommend`: xếp hạng danh sách tin dựa trên lịch sử đọc.
-- `GET /mind/metadata`: thông tin dataset và artifact đang dùng.
-- `GET /mind/impressions`: lấy danh sách lượt đọc MIND.
-- `POST /mind/impressions/{impression_id}/recommend`: xếp hạng ứng viên của một lượt đọc.
-- `GET /mind/news`: tìm kiếm kho tin MIND.
-
-## Ghi chú
-
-- Dữ liệu MIND và các file model/vector có thể lớn nên được loại khỏi Git theo `.gitignore`.
-- Lần chạy đầu tiên có thể mất thời gian để tải model Sentence-BERT và build dependency `hdbscan`.
-- Demo sử dụng vector đã lưu để xếp hạng dữ liệu MIND; đây là demo nghiên cứu, không phải hệ thống tin tức thời gian thực.
-
-## Revision experiments and reproducibility
-
-The revision evaluates all **376,471 MIND Large Dev impressions**, including
-11,270 with empty histories. A shared fallback assigns equal scores and
-preserves the input candidate order when the history is empty. AUC gives
-half credit to tied positive–negative pairs, and a cosine comparison with
-a zero-norm vector yields zero. Benchmark MRR averages reciprocal ranks
-across all clicks in an impression and then averages across impressions.
-
-### Environment and inputs
-
-Use Python 3.12. The [environment lock](reproducibility/environment.lock.txt)
-and [environment metadata](reproducibility/environment.json) record the
-Apple M2 run, including the cached Sentence Transformer revision. Install
-the locked packages with `python -m pip install -r reproducibility/environment.lock.txt`
-on a compatible platform.
-
-Place MIND Large Train and Dev `news.tsv` and `behaviors.tsv` under
-`data/primary/train_set/` and `data/primary/dev_set/`, respectively.
-Use the [input checksum manifest](reproducibility/input-sha256.txt) to
-verify the required local files. The dataset, checkpoints and feature
-arrays require separate access. Replaying the
-retained 690-topic run requires the corresponding local feature artifact.
-A seeded refit produces a separate experimental run.
-
-### Replay the full Dev comparison
-
-Place the retained Dev feature pickle under
-`vectors/primary/represent_vectors_original_config.pkl`. Each entry maps
-a news ID to its semantic and topic vectors. Load this pickle only from
-a trusted source.
-
-```bash
-python -m src.evaluater.reviewer_protocol \
-  --train-news data/primary/train_set/news.tsv \
-  --dev-news data/primary/dev_set/news.tsv \
-  --behaviors data/primary/dev_set/behaviors.tsv \
-  --vectors vectors/primary/represent_vectors_original_config.pkl \
-  --output results/reviewer_protocol
-```
-
-This produces metrics for all impressions and the nonempty-history and
-empty-history cohorts. It also fits the TF-IDF vocabulary and inverse
-document frequencies on Train titles, evaluates 21 fusion weights and
-runs the internal Dev holdout. BLAKE2b assigns each user to one of five
-buckets. Four buckets select the weight and the fifth estimates performance
-on held-out users. The adaptive variant selects one weight per history-length
-bin (at most 10 items or more than 10) using the tuning users.
-The holdout bootstrap uses 2,000 user-cluster resamples and seed 42.
-
-Regenerate the tuning table and figures from the published aggregate:
-
-```bash
-python -m src.evaluater.reviewer_figures \
-  reproducibility/metrics/summary.json results/reviewer_protocol/figures
-```
-
-Use `--reuse-metrics` with the replay command's output directory to
-recompute the holdout report from the locally saved per-impression metrics.
-
-### Train the NRMS-style reference
-
-```bash
-python -m src.evaluater.nrms_baseline \
-  --train-news data/primary/train_set/news.tsv \
-  --train-behaviors data/primary/train_set/behaviors.tsv \
-  --dev-news data/primary/dev_set/news.tsv \
-  --dev-behaviors data/primary/dev_set/behaviors.tsv \
-  --train-cap 250000 --epochs 3 --seed 42 --device mps \
-  --output results/reviewer_protocol/nrms_250k
-```
-
-The reference uses title- and history-level self-attention with additive
-pooling, Train-fitted vocabulary and learned word embeddings. It uses the
-same Dev scorer and empty-history fallback. The reported configuration is
-specific to its 250,000-impression training budget. Use `--device cpu`
-when Apple MPS is unavailable.
-
-### Run sensitivity and cost experiments
-
-```bash
-python -m src.evaluater.topic_sensitivity --seed 42 --neighbors 15 --workers 4 \
-  --train-news data/primary/train_set/news.tsv \
-  --dev-news data/primary/dev_set/news.tsv \
-  --behaviors data/primary/dev_set/behaviors.tsv \
-  --train-semantic vectors/primary/semantic_vectors_retune.npy \
-  --dev-semantic vectors/primary/dev_semantic_retune.npy \
-  --output results/reviewer_protocol/sensitivity/seed_42
-```
-
-Repeat with seeds 123 and 2024, and use `--neighbors 30` at seed 42 for
-the UMAP sensitivity comparison. Use a separate output directory for each
-configuration. For the paired input experiment, use `--device mps` for
-both runs and add `--abstracts` to the title-plus-abstract run. Supply a
-different embedding cache for each input and device. The script creates
-missing caches in `news.tsv` row order, times a fresh end-to-end run, and
-can export replayable vectors with `--export-vectors`.
-
-- `python -m src.evaluater.reviewer2_experiments --help` describes the
-  nonempty-history pooling, reciprocal-rank fusion and paired bootstrap.
-- `python -m src.evaluater.reviewer2_features --help` describes the
-  semantic input comparison and the 376-cluster HDBSCAN alternative.
-- `python -m src.evaluater.topic_quality --help` describes title-level
-  NPMI and top-word diversity on Train.
-- `python -m src.evaluater.ranking_profile --help` describes exporting
-  the stored channels and measuring each method's ranking time and peak
-  process RSS in a separate process.
-
-### Published aggregate results
-
-| Result | Files |
-| --- | --- |
-| Full Dev, cold-start coverage, adaptive fusion and 21-weight tuning grid | [Summary](reproducibility/metrics/summary.json), [tuning CSV](reproducibility/metrics/tuning_table.csv) |
-| User-disjoint internal Dev holdout | [Paired intervals](reproducibility/metrics/holdout_ci.json) |
-| Benchmark and legacy MRR conventions | [Matched rankings scored both ways](reproducibility/metrics/mrr_convention_comparison.json) |
-| NRMS-style baseline | [250,000-impression training run](reproducibility/metrics/nrms_250k.json) |
-| Pooling, rank fusion, title inputs and HDBSCAN | [Warm Dev ablation](reproducibility/metrics/warm_dev_ablation.json), [semantic text inputs](reproducibility/metrics/semantic_title_abstract.json), [HDBSCAN 376 topics](reproducibility/metrics/hdbscan_40.json), [topic quality](reproducibility/metrics/topic_quality.json) |
-| Seeds, UMAP, two-channel abstract fusion and pipeline timing | [Seed summary](reproducibility/metrics/seed_summary.json), [configuration results](reproducibility/metrics/comparison.json) |
-| Ranking time and peak RSS | [Semantic](reproducibility/metrics/profile_semantic.json), [fusion](reproducibility/metrics/profile_fusion.json) |
-
-The aggregate files describe MIND Large Dev experiments. Historical Test
-submission 897329 is documented separately in
-[`evidence_leaderboard.png`](evidence_leaderboard.png) and
-[`scores.json`](scores.json).
+- `POST /semantic-encode` encodes a list of texts as semantic vectors.
+- `POST /topic-encode` produces topic vectors from text and semantic vectors.
+- `POST /recommender-recommend` ranks candidate articles using a reading history.
