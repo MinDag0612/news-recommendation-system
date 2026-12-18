@@ -121,6 +121,23 @@ Each notebook uses a user-disjoint split within Train to select the epoch with t
 
 The result directories under `MyDrive/MIND/results/` contain `epoch_selection.json`, `nrms.json` or `tanr.json` after full Dev evaluation, checkpoints, logs, and GPU measurements. Keep the dataset and output paths consistent when resuming an interrupted run.
 
+The [Kaggle TANR notebook](notebooks/09_tanr_full_train_kaggle.ipynb) runs both stages on a GPU. The reported TANR experiment completed validation and refitting in separate sessions. Validation selected epoch 9. The final session started a fresh nine-epoch refit. The published JSON includes the validation trace. For NRMS, validation selected epoch 10. Table 13 uses the GPU evaluations. Table 14 uses CPU replay of the final checkpoints on the same 75,107 holdout impressions (50,976 users), with 2,000 paired user bootstrap replicates and seed 42. The intervals are pointwise 95% percentile intervals.
+
+### Compare the neural baselines with Fusion on the Dev holdout
+
+Run notebook 04 in replay mode to generate `results/notebooks/full_dev/metrics.npz`. For each baseline, use the final checkpoint saved after the full-Train refit. The command scores Dev once from that checkpoint and calculates the paired Fusion-minus-baseline intervals on the same held-out users.
+
+```bash
+python -m src.evaluater.baseline_bootstrap nrms \
+  --checkpoint results/colab_nrms_full/nrms_checkpoint.pt \
+  --dev-news data/primary/dev_set/news.tsv \
+  --dev-behaviors data/primary/dev_set/behaviors.tsv \
+  --fusion-metrics results/notebooks/full_dev/metrics.npz \
+  --output results/colab_nrms_full/bootstrap
+```
+
+For TANR, replace `nrms` with `tanr` as the first argument, point `--checkpoint` to the final `tanr_checkpoint.pt`, and choose a separate output directory. The command writes `holdout_bootstrap.json` and `per_impression.npz`. The [NRMS](reproducibility/metrics/nrms_holdout_ci.json) and [TANR](reproducibility/metrics/tanr_holdout_ci.json) bootstrap summaries contain the aggregate results.
+
 ## Published aggregate results
 
 ### Main MIND Large Dev results
@@ -135,7 +152,7 @@ The result directories under `MyDrive/MIND/results/` contain `epoch_selection.js
 
 ### Baselines and ablations
 
-- **Published NRMS-style reference trained on 250,000 impressions.** [Baseline results](reproducibility/metrics/nrms_250k.json)
+- **Full-Train neural baselines.** [NRMS GPU results](reproducibility/metrics/nrms_full_train.json) · [TANR GPU results](reproducibility/metrics/tanr_full_train.json). The [earlier 250,000-impression NRMS-style run](reproducibility/metrics/nrms_250k.json) is retained for reference.
 
 - **Position-weighted pooling and reciprocal-rank fusion.** [Warm Dev ablation](reproducibility/metrics/warm_dev_ablation.json)
 

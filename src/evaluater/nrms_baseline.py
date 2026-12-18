@@ -1,4 +1,3 @@
-"""Train a title-only NRMS-style model on MIND Train and evaluate on shared Dev."""
 
 import argparse
 import json
@@ -134,7 +133,7 @@ def train(model, examples, matrix, device, args):
 
 
 @torch.inference_mode()
-def evaluate(model, args, encoded_dev, index, device):
+def evaluate(model, args, encoded_dev, index, device, on_impression=None):
     model.eval()
     vectors = torch.cat([model.encode_news(torch.as_tensor(batch, device=device)).cpu()
                          for batch in np.array_split(encoded_dev, (len(encoded_dev)+511)//512)]).numpy()
@@ -151,9 +150,11 @@ def evaluate(model, args, encoded_dev, index, device):
                 valid = torch.as_tensor(histories >= 0, device=device)
                 profiles.extend(model.user(features, valid).cpu().numpy())
             warm_profiles = iter(profiles)
-            for _, user, history, candidates, labels in records:
+            for impression, user, history, candidates, labels in records:
                 scores = vectors[candidates] @ next(warm_profiles) if history else np.zeros(len(candidates))
                 metric = ranking_metrics(scores[None, :], labels)[0]
+                if on_impression is not None:
+                    on_impression(impression, user, metric)
                 cohorts = ["full", "warm" if history else "cold"]
                 if on_holdout(user):
                     cohorts.append("holdout")
